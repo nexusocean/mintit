@@ -15,6 +15,7 @@ import { SettingsModule } from './settings/settings.module';
 import { ChainsModule } from './chains/chains.module';
 import { ViewsModule } from './views/views.module';
 import { MoneroModule } from './monero/monero.module';
+import { CatalogModule } from './catalog/catalog.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 
 const isProd = process.env.NODE_ENV === 'production';
@@ -38,6 +39,7 @@ const isProd = process.env.NODE_ENV === 'production';
     UsersModule,
     HealthModule,
     SettingsModule,
+    CatalogModule,
     ViewsModule,
     ...(isProd ? [DashboardModule] : []),
   ],

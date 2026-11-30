@@ -82,6 +82,23 @@ export class InvoiceResponseDto {
   memo?: string;
 
   @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description:
+      'Catalog item the invoice was priced from. Null once the item is deleted.',
+  })
+  itemId?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'Monero sticker pack',
+    nullable: true,
+    type: String,
+    description: "The item's name when the invoice was created",
+  })
+  itemName?: string | null;
+
+  @ApiPropertyOptional({
     type: 'object',
     additionalProperties: true,
     description: 'Chain-specific data (e.g. txHash, blockNumber for EVM)',

@@ -63,6 +63,8 @@ export interface InvoiceDto {
   chainData?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
   memo?: string;
+  itemId?: string | null;
+  itemName?: string | null;
 }
 
 export interface InvoiceListDto {

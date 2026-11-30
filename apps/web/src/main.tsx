@@ -32,6 +32,7 @@ const Wallet = lazy(() => import('./pages/Wallet'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Users = lazy(() => import('./pages/Users'));
+const Catalog = lazy(() => import('./pages/Catalog'));
 const Invite = lazy(() => import('./pages/Invite'));
 
 createRoot(document.getElementById('root')!).render(
@@ -54,6 +55,8 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="invoices" element={<Invoices />} />
                 <Route path="invoices/new" element={<InvoiceNew />} />
                 <Route path="invoices/:publicId" element={<InvoiceDetail />} />
+                {/* Managers get a read-only view. */}
+                <Route path="catalog" element={<Catalog />} />
                 <Route element={<RequireAdmin />}>
                   <Route path="wallet" element={<Wallet />} />
                   <Route path="settings" element={<Settings />} />

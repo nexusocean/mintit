@@ -24,3 +24,25 @@ export function formatDate(iso: string) {
 export function safeNext(next: string | null): string {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/';
 }
+
+/**
+ * A decimal amount ("1.5") in atomic units ("1500000000000" at 12 decimals),
+ * done on the digits so nothing is lost to floating point. Null when the input
+ * isn't a positive amount with at most `decimals` places.
+ */
+export function toAtomic(value: string, decimals: number): string | null {
+  const match = /^(\d*)(?:\.(\d*))?$/.exec(value.trim());
+  if (!match || (!match[1] && !match[2])) return null;
+  const [, whole = '', frac = ''] = match;
+  if (frac.length > decimals) return null;
+  const atomic = (whole + frac.padEnd(decimals, '0')).replace(/^0+/, '');
+  return atomic || null;
+}
+
+/** Atomic units back to a decimal string, without trailing zeros. */
+export function fromAtomic(atomic: string, decimals: number): string {
+  const padded = atomic.padStart(decimals + 1, '0');
+  const whole = padded.slice(0, padded.length - decimals);
+  const frac = padded.slice(padded.length - decimals).replace(/0+$/, '');
+  return frac ? `${whole}.${frac}` : whole;
+}

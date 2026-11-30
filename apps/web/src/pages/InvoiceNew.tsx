@@ -11,6 +11,7 @@ import {
   Select,
   Stack,
   Textarea,
+  TextInput,
   Title,
 } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
@@ -18,9 +19,13 @@ import { api } from '@/src/lib/api';
 import { Chain, type InvoiceDto } from '@mintit/types';
 import { useChain } from '@/src/context/ChainContext';
 import { CARD_BORDER, HEADING, MUTED } from '@/src/lib/theme';
+import { apiErrorMessage } from '@/src/lib/errors';
+import { formatPrice, itemsKey, type ItemRow } from '@/src/lib/catalog';
 
 interface CreateInvoiceForm {
   chain: Chain | null;
+  // Prices the invoice from a catalog item instead of fiatAmount.
+  itemId: string | null;
   fiatAmount: number | '';
   expiresInSeconds: number | '';
   confirmationsRequired: number | '';
@@ -29,6 +34,7 @@ interface CreateInvoiceForm {
 
 const EMPTY_FORM: CreateInvoiceForm = {
   chain: null,
+  itemId: null,
   fiatAmount: '',
   expiresInSeconds: '',
   confirmationsRequired: '',
@@ -47,8 +53,36 @@ function fetchInvoiceDefaults(chain: Chain): Promise<InvoiceDefaults> {
     .then((r) => r.data);
 }
 
+// Same key as the Catalog page's unfiltered list, so they share a cache.
+const allItemsKey = [...itemsKey, 'all'];
+
+/**
+ * Items that can be sold on this chain, grouped by category for the picker:
+ * active, and priced in USD or in this chain's coin.
+ */
+function itemOptions(items: ItemRow[], chain: Chain | null) {
+  const groups = new Map<string, { value: string; label: string }[]>();
+  for (const item of items) {
+    if (!item.active || (item.chain && item.chain !== chain)) continue;
+    const group = item.category?.name ?? 'Uncategorized';
+    const list = groups.get(group) ?? [];
+    list.push({ value: item.id, label: `${item.name} · ${formatPrice(item)}` });
+    groups.set(group, list);
+  }
+  return [...groups]
+    .sort(([a], [b]) =>
+      a === 'Uncategorized'
+        ? 1
+        : b === 'Uncategorized'
+          ? -1
+          : a.localeCompare(b),
+    )
+    .map(([group, options]) => ({ group, items: options }));
+}
+
 function validate(form: CreateInvoiceForm): string | null {
   if (!form.chain) return 'Select a chain';
+  if (form.itemId) return null;
   if (form.fiatAmount === '' || form.fiatAmount <= 0)
     return 'Enter an amount greater than 0';
   return null;
@@ -77,6 +111,34 @@ export default function InvoiceNew() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
+  const { data: items = [] } = useQuery({
+    queryKey: allItemsKey,
+    queryFn: () => api.get<ItemRow[]>('/admin/items').then((r) => r.data),
+  });
+  const item = items.find((i) => i.id === form.itemId) ?? null;
+
+  function selectItem(id: string | null) {
+    const picked = items.find((i) => i.id === id) ?? null;
+    setForm((f) => ({
+      ...f,
+      itemId: picked?.id ?? null,
+      // An item priced in coin decides the chain.
+      chain: picked?.chain ?? f.chain,
+      // Start the memo from the item's name; the payer sees the memo, not
+      // the item. Left alone if something's already typed.
+      memo: picked && !f.memo.trim() ? picked.name : f.memo,
+    }));
+  }
+
+  function selectChain(chain: Chain | null) {
+    setForm((f) => ({
+      ...f,
+      chain,
+      // Drop an item that's priced in another chain's coin.
+      itemId: item?.chain && item.chain !== chain ? null : f.itemId,
+    }));
+  }
+
   const { data: chainSettings } = useQuery({
     queryKey: ['invoice-defaults', form.chain],
     queryFn: () => fetchInvoiceDefaults(form.chain!),
@@ -97,7 +159,11 @@ export default function InvoiceNew() {
     mutationFn: async () => {
       const { data } = await api.post('/admin/invoices', {
         chain: form.chain,
-        fiatAmount: form.fiatAmount === '' ? undefined : form.fiatAmount,
+        ...(form.itemId
+          ? { itemId: form.itemId }
+          : {
+              fiatAmount: form.fiatAmount === '' ? undefined : form.fiatAmount,
+            }),
         expiresInSeconds:
           form.expiresInSeconds === '' ? undefined : form.expiresInSeconds,
         confirmationsRequired:
@@ -160,7 +226,8 @@ export default function InvoiceNew() {
         <Stack gap="sm">
           {(mutation.isError || formError) && (
             <Alert color="red" radius="sm" p="sm">
-              {formError ?? 'Failed to create invoice'}
+              {formError ??
+                apiErrorMessage(mutation.error, 'Failed to create invoice')}
             </Alert>
           )}
 
@@ -170,19 +237,48 @@ export default function InvoiceNew() {
               placeholder="Select a chain"
               data={chainOptions}
               value={form.chain}
-              onChange={(v) => set('chain', (v as Chain) ?? null)}
+              onChange={(v) => selectChain((v as Chain) ?? null)}
             />
           )}
 
-          <NumberInput
-            label="Amount"
-            description="Fiat value"
-            placeholder="19.99"
-            min={0.01}
-            decimalScale={2}
-            value={form.fiatAmount}
-            onChange={(v) => set('fiatAmount', v === '' ? '' : Number(v))}
+          <Select
+            label="Item"
+            description="Optional; prices the invoice from the catalog"
+            placeholder={
+              items.length ? 'None, enter an amount' : 'No items in the catalog'
+            }
+            data={itemOptions(items, form.chain)}
+            value={form.itemId}
+            onChange={selectItem}
+            searchable
+            clearable
+            nothingFoundMessage="No matching items"
+            disabled={items.length === 0}
           />
+
+          {item ? (
+            <TextInput
+              label="Amount"
+              description={
+                item.chain
+                  ? 'From the item; the fiat value is set at the current rate'
+                  : 'From the item; converted at the current rate'
+              }
+              value={formatPrice(item)}
+              readOnly
+              disabled
+            />
+          ) : (
+            <NumberInput
+              label="Amount"
+              description="Fiat value"
+              placeholder="19.99"
+              min={0.01}
+              decimalScale={2}
+              value={form.fiatAmount}
+              onChange={(v) => set('fiatAmount', v === '' ? '' : Number(v))}
+            />
+          )}
 
           <NumberInput
             label="Expiry (minutes)"
