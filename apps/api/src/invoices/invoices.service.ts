@@ -9,7 +9,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Repository } from 'typeorm';
 import { validate as isValidUuid } from 'uuid';
 import { Invoice } from './schemas/invoice.entity';
-import { Item } from '../catalog/schemas/item.entity';
 import { CreateInvoiceDto } from './dto/create-invoice.dto';
 import { InvoiceResponseDto } from './dto/invoice-response.dto';
 import { PriceService } from '../price/price.service';
@@ -21,7 +20,7 @@ import { WebhookEvent } from '../webhooks/schemas/webhook-delivery.entity';
 import { Asset, Chain, InvoiceStatus } from '@mintit/types';
 import { randomUUID } from 'crypto';
 
-export const CHAIN_CONFIG = {
+const CHAIN_CONFIG = {
   [Chain.Xmr]: { asset: Asset.Xmr, decimals: 12, symbol: 'XMR' },
 } as const;
 
@@ -36,7 +35,6 @@ export class InvoicesService {
     private readonly chains: ChainsService,
     private readonly settings: SettingsService,
     private readonly webhooks: WebhooksService,
-    @InjectRepository(Item) private readonly items: Repository<Item>,
   ) {}
 
   async create(dto: CreateInvoiceDto): Promise<InvoiceResponseDto> {
@@ -59,11 +57,6 @@ export class InvoicesService {
     // TODO: read from config BASE_FIAT_CURRENCY
     const fiatCurrency = 'USD';
 
-    // Before the quote, so a bad item is a 400 even with the price feed down.
-    const item = dto.itemId ? await this.pricedItem(dto.itemId, chain) : null;
-    const fiatIn = item ? (item.priceFiat ?? undefined) : dto.fiatAmount;
-    const atomicIn = item ? (item.priceAtomic ?? undefined) : dto.amountAtomic;
-
     let quote: Awaited<ReturnType<typeof this.price.getQuote>>;
     try {
       quote = await this.price.getQuote(symbol, fiatCurrency);
@@ -76,15 +69,19 @@ export class InvoicesService {
     let amountAtomic: string;
     let amountFiat: number;
 
-    if (atomicIn) {
-      amountAtomic = atomicIn;
+    if (dto.amountAtomic) {
+      amountAtomic = dto.amountAtomic;
       const units = new BigNumber(amountAtomic).dividedBy(
         new BigNumber(10).pow(decimals),
       );
       amountFiat = units.multipliedBy(quote.fiatPerAsset).toNumber();
     } else {
-      amountAtomic = this.price.convertFiatToAtomic(fiatIn!, quote, decimals);
-      amountFiat = fiatIn!;
+      amountAtomic = this.price.convertFiatToAtomic(
+        dto.fiatAmount!,
+        quote,
+        decimals,
+      );
+      amountFiat = dto.fiatAmount!;
     }
 
     const rate = quote.assetPerFiat;
@@ -115,27 +112,10 @@ export class InvoicesService {
         webhookUrl: dto.webhookUrl,
         metadata: dto.metadata,
         memo: dto.memo,
-        itemId: item?.id ?? null,
-        itemName: item?.name ?? null,
       }),
     );
 
     return this.toResponse(created);
-  }
-
-  /** An item that can price an invoice on this chain, or a 400. */
-  private async pricedItem(itemId: string, chain: Chain): Promise<Item> {
-    const item = await this.items.findOne({ where: { id: itemId } });
-    if (!item) throw new BadRequestException('Item not found');
-    if (!item.active) {
-      throw new BadRequestException('Item is inactive and not for sale');
-    }
-    if (item.chain && item.chain !== chain) {
-      throw new BadRequestException(
-        `Item is priced in ${String(item.chain).toUpperCase()}, not ${String(chain).toUpperCase()}`,
-      );
-    }
-    return item;
   }
 
   async findByPublicId(publicId: string): Promise<InvoiceResponseDto> {
@@ -214,8 +194,6 @@ export class InvoicesService {
       chainData: inv.chainData,
       metadata: inv.metadata,
       memo: inv.memo,
-      itemId: inv.itemId ?? null,
-      itemName: inv.itemName ?? null,
       createdAt: (
         inv as unknown as { createdAt: Date }
       ).createdAt.toISOString(),

@@ -47,8 +47,8 @@ const ROLE_OPTIONS = [
 ];
 
 const ROLE_HELP =
-  'Managers can view and create invoices and view the catalog. Admins can ' +
-  'also edit the catalog, see the wallet, change settings and manage users.';
+  'Managers can view and create invoices. Admins can also see the wallet, ' +
+  'change settings and manage users.';
 
 const usersKey = ['admin', 'users'] as const;
 

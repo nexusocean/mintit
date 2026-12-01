@@ -7,9 +7,7 @@ const errorsFor = async (body: Record<string, unknown>) =>
     Object.values(e.constraints ?? {}),
   );
 
-const ONE_OF =
-  'Exactly one of [fiatAmount, amountAtomic, itemId] must be provided';
-const ITEM_ID = '3f2b8c1e-6d4a-4b9e-8f0a-1c2d3e4f5a6b';
+const ONE_OF = 'Exactly one of [fiatAmount, amountAtomic] must be provided';
 
 describe('CreateInvoiceDto', () => {
   it('accepts a fiat amount', async () => {
@@ -28,25 +26,6 @@ describe('CreateInvoiceDto', () => {
     expect(
       await errorsFor({ chain: 'xmr', fiatAmount: 1, amountAtomic: '1000' }),
     ).toContain(ONE_OF);
-  });
-
-  it('accepts an item instead of an amount', async () => {
-    expect(await errorsFor({ chain: 'xmr', itemId: ITEM_ID })).toEqual([]);
-  });
-
-  it('rejects an item with an amount', async () => {
-    expect(
-      await errorsFor({ chain: 'xmr', itemId: ITEM_ID, fiatAmount: 1 }),
-    ).toContain(ONE_OF);
-    expect(
-      await errorsFor({ chain: 'xmr', itemId: ITEM_ID, amountAtomic: '1' }),
-    ).toContain(ONE_OF);
-  });
-
-  it('rejects a non-UUID item ID', async () => {
-    expect(await errorsFor({ chain: 'xmr', itemId: 'pack' })).toContain(
-      'itemId must be a UUID',
-    );
   });
 
   describe('publicId', () => {

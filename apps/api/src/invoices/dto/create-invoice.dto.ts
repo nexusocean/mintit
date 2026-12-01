@@ -18,10 +18,7 @@ import {
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
 import { Chain } from '@mintit/types';
 
-export function ExactlyOneOf(
-  peers: string[],
-  validationOptions?: ValidationOptions,
-) {
+function ExactlyOneOf(peers: string[], validationOptions?: ValidationOptions) {
   return function (object: object, propertyName: string) {
     registerDecorator({
       name: 'exactlyOneOf',
@@ -69,20 +66,14 @@ export class CreateInvoiceDto {
   @ApiPropertyOptional({
     example: 19.99,
     description:
-      'Amount in fiat (USD). Exactly one of fiatAmount, amountAtomic or itemId must be provided. The fiat equivalent is always recorded on the invoice.',
+      'Amount in fiat (USD). Exactly one of fiatAmount or amountAtomic must be provided. The fiat equivalent is always recorded on the invoice.',
   })
-  @ExactlyOneOf(['fiatAmount', 'amountAtomic', 'itemId'], {
-    message:
-      'Exactly one of [fiatAmount, amountAtomic, itemId] must be provided',
+  @ExactlyOneOf(['fiatAmount', 'amountAtomic'], {
+    message: 'Exactly one of [fiatAmount, amountAtomic] must be provided',
   })
-  // ValidateIf skips every decorator on the property, ExactlyOneOf
-  // included, so this also runs when fiatAmount is absent but the other two
-  // aren't exactly one (both sent, or neither).
-  @ValidateIf(
-    (o) =>
-      o.fiatAmount !== undefined ||
-      [o.amountAtomic, o.itemId].filter((v) => v !== undefined).length !== 1,
-  )
+  // Also validated when neither amount is sent: ValidateIf skips every
+  // decorator on the property, ExactlyOneOf included.
+  @ValidateIf((o) => o.fiatAmount !== undefined || o.amountAtomic === undefined)
   @IsNumber()
   @Min(0.01)
   fiatAmount?: number;
@@ -90,7 +81,7 @@ export class CreateInvoiceDto {
   @ApiPropertyOptional({
     example: '123456789012',
     description:
-      'Amount in atomic units (string, BigInt-compatible). Exactly one of fiatAmount, amountAtomic or itemId must be provided. The USD fiat equivalent is recorded on the invoice at creation time. Piconero for XMR (1 XMR = 10^12).',
+      'Amount in atomic units (string, BigInt-compatible). Exactly one of fiatAmount or amountAtomic must be provided. The USD fiat equivalent is recorded on the invoice at creation time. Piconero for XMR (1 XMR = 10^12).',
   })
   @ValidateIf((o) => o.amountAtomic !== undefined)
   @IsString()
@@ -98,18 +89,6 @@ export class CreateInvoiceDto {
     message: 'amountAtomic must be a positive integer string',
   })
   amountAtomic?: string;
-
-  @ApiPropertyOptional({
-    example: '3f2b8c1e-6d4a-4b9e-8f0a-1c2d3e4f5a6b',
-    format: 'uuid',
-    description:
-      'Price the invoice from this active catalog item, in whichever unit the item is priced. ' +
-      'Exactly one of fiatAmount, amountAtomic or itemId must be provided. An item priced in ' +
-      'atomic units must be on the requested chain.',
-  })
-  @ValidateIf((o) => o.itemId !== undefined)
-  @IsUUID()
-  itemId?: string;
 
   @ApiPropertyOptional({
     example: 1200,

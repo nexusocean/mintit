@@ -76,16 +76,14 @@ function setup() {
     ),
   };
   const webhooks = { enqueue: jest.fn(async () => undefined) };
-  const items = { findOne: jest.fn(async (): Promise<unknown> => null) };
   const service = new InvoicesService(
     repo as never,
     price,
     chains as never,
     settings as never,
     webhooks as never,
-    items as never,
   );
-  return { service, repo, price, resolveAddress, webhooks, items };
+  return { service, repo, price, resolveAddress, webhooks };
 }
 
 describe('InvoicesService', () => {
@@ -123,81 +121,6 @@ describe('InvoicesService', () => {
       });
       expect(res.amountAtomic).toBe('500000000000');
       expect(res.amountFiat).toBe(100);
-    });
-
-    describe('from a catalog item', () => {
-      const ITEM_ID = '3f2b8c1e-6d4a-4b9e-8f0a-1c2d3e4f5a6b';
-      const item = (over: Record<string, unknown> = {}) => ({
-        id: ITEM_ID,
-        name: 'Sticker pack',
-        priceFiat: 19.99,
-        priceAtomic: null,
-        chain: null,
-        active: true,
-        ...over,
-      });
-
-      it('takes a USD price from the item and records it', async () => {
-        const t = setup();
-        t.items.findOne.mockResolvedValue(item());
-        const res = await t.service.create({
-          chain: Chain.Xmr,
-          itemId: ITEM_ID,
-        });
-        expect(res).toMatchObject({
-          amountFiat: 19.99,
-          amountAtomic: '99950000000',
-          itemId: ITEM_ID,
-          itemName: 'Sticker pack',
-        });
-      });
-
-      it('takes an atomic price from the item', async () => {
-        const t = setup();
-        t.items.findOne.mockResolvedValue(
-          item({
-            priceFiat: null,
-            priceAtomic: '500000000000',
-            chain: Chain.Xmr,
-          }),
-        );
-        const res = await t.service.create({
-          chain: Chain.Xmr,
-          itemId: ITEM_ID,
-        });
-        expect(res.amountAtomic).toBe('500000000000');
-        expect(res.amountFiat).toBe(100);
-      });
-
-      it.each([
-        ['missing', null, 'Item not found'],
-        ['inactive', item({ active: false }), 'Item is inactive'],
-      ])('rejects a %s item before quoting', async (_, found, message) => {
-        const t = setup();
-        t.items.findOne.mockResolvedValue(found);
-        await expect(
-          t.service.create({ chain: Chain.Xmr, itemId: ITEM_ID }),
-        ).rejects.toThrow(message);
-        expect(t.price.getQuote).not.toHaveBeenCalled();
-        expect(t.repo.save).not.toHaveBeenCalled();
-      });
-
-      it('rejects an item priced on another chain', async () => {
-        const t = setup();
-        t.items.findOne.mockResolvedValue(
-          item({ priceFiat: null, priceAtomic: '1', chain: 'btc' }),
-        );
-        await expect(
-          t.service.create({ chain: Chain.Xmr, itemId: ITEM_ID }),
-        ).rejects.toBeInstanceOf(BadRequestException);
-      });
-
-      it('leaves item fields null without an item', async () => {
-        const t = setup();
-        const res = await t.service.create({ chain: Chain.Xmr, fiatAmount: 1 });
-        expect(res).toMatchObject({ itemId: null, itemName: null });
-        expect(t.items.findOne).not.toHaveBeenCalled();
-      });
     });
 
     it('applies the default expiry and confirmation depth', async () => {

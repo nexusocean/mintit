@@ -22,7 +22,6 @@ import {
   IconFileInvoice,
   IconLayoutDashboard,
   IconLogout,
-  IconPackage,
   IconSettings,
   IconUser,
   IconUsers,
@@ -38,7 +37,6 @@ import { BORDER, CARD_BORDER, HEADING, PRIMARY } from '@/src/lib/theme';
 const NAV_ITEMS = [
   { icon: IconLayoutDashboard, label: 'Overview', path: '/' },
   { icon: IconFileInvoice, label: 'Invoices', path: '/invoices' },
-  { icon: IconPackage, label: 'Catalog', path: '/catalog' },
   { icon: IconWallet, label: 'Wallet', path: '/wallet', adminOnly: true },
   { icon: IconUsers, label: 'Users', path: '/users', adminOnly: true },
   { icon: IconSettings, label: 'Settings', path: '/settings', adminOnly: true },

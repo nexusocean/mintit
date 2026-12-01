@@ -45,10 +45,6 @@ export function InvoicePanel({ invoice }: { invoice: InvoiceDto }) {
   const rows: [string, string][] = [
     ['Public ID', invoice.publicId],
     ...(invoice.memo ? [['Memo', invoice.memo] as [string, string]] : []),
-    // The name as it was when the invoice was created.
-    ...(invoice.itemName
-      ? [['Item', invoice.itemName] as [string, string]]
-      : []),
     ['Address', invoice.address],
     [
       'Amount',

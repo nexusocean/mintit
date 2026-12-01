@@ -38,11 +38,3 @@ export function toAtomic(value: string, decimals: number): string | null {
   const atomic = (whole + frac.padEnd(decimals, '0')).replace(/^0+/, '');
   return atomic || null;
 }
-
-/** Atomic units back to a decimal string, without trailing zeros. */
-export function fromAtomic(atomic: string, decimals: number): string {
-  const padded = atomic.padStart(decimals + 1, '0');
-  const whole = padded.slice(0, padded.length - decimals);
-  const frac = padded.slice(padded.length - decimals).replace(/0+$/, '');
-  return frac ? `${whole}.${frac}` : whole;
-}

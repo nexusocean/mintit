@@ -20,13 +20,17 @@ import { Chain, type InvoiceDto } from '@mintit/types';
 import { useChain } from '@/src/context/ChainContext';
 import { CARD_BORDER, HEADING, MUTED } from '@/src/lib/theme';
 import { apiErrorMessage } from '@/src/lib/errors';
-import { formatPrice, itemsKey, type ItemRow } from '@/src/lib/catalog';
+import { toAtomic } from '@/src/utils';
+
+// The amount is in USD, or in the selected chain's coin.
+type Unit = 'usd' | 'coin';
 
 interface CreateInvoiceForm {
   chain: Chain | null;
-  // Prices the invoice from a catalog item instead of fiatAmount.
-  itemId: string | null;
+  unit: Unit;
   fiatAmount: number | '';
+  // Coin amount as typed ("0.05"); text so no precision is lost.
+  coinAmount: string;
   expiresInSeconds: number | '';
   confirmationsRequired: number | '';
   memo: string;
@@ -34,8 +38,9 @@ interface CreateInvoiceForm {
 
 const EMPTY_FORM: CreateInvoiceForm = {
   chain: null,
-  itemId: null,
+  unit: 'usd',
   fiatAmount: '',
+  coinAmount: '',
   expiresInSeconds: '',
   confirmationsRequired: '',
   memo: '',
@@ -53,36 +58,23 @@ function fetchInvoiceDefaults(chain: Chain): Promise<InvoiceDefaults> {
     .then((r) => r.data);
 }
 
-// Same key as the Catalog page's unfiltered list, so they share a cache.
-const allItemsKey = [...itemsKey, 'all'];
+// Decimals per chain asset, to turn a coin amount into atomic units.
+const CHAIN_DECIMALS: Record<Chain, number> = { [Chain.Xmr]: 12 };
 
-/**
- * Items that can be sold on this chain, grouped by category for the picker:
- * active, and priced in USD or in this chain's coin.
- */
-function itemOptions(items: ItemRow[], chain: Chain | null) {
-  const groups = new Map<string, { value: string; label: string }[]>();
-  for (const item of items) {
-    if (!item.active || (item.chain && item.chain !== chain)) continue;
-    const group = item.category?.name ?? 'Uncategorized';
-    const list = groups.get(group) ?? [];
-    list.push({ value: item.id, label: `${item.name} · ${formatPrice(item)}` });
-    groups.set(group, list);
-  }
-  return [...groups]
-    .sort(([a], [b]) =>
-      a === 'Uncategorized'
-        ? 1
-        : b === 'Uncategorized'
-          ? -1
-          : a.localeCompare(b),
-    )
-    .map(([group, options]) => ({ group, items: options }));
+/** The coin amount in atomic units, or null if it's invalid. */
+function atomicAmount(form: CreateInvoiceForm): string | null {
+  return form.chain
+    ? toAtomic(form.coinAmount, CHAIN_DECIMALS[form.chain])
+    : null;
 }
 
 function validate(form: CreateInvoiceForm): string | null {
   if (!form.chain) return 'Select a chain';
-  if (form.itemId) return null;
+  if (form.unit === 'coin') {
+    return atomicAmount(form)
+      ? null
+      : `Enter a ${form.chain.toUpperCase()} amount greater than 0, with at most ${CHAIN_DECIMALS[form.chain]} decimals`;
+  }
   if (form.fiatAmount === '' || form.fiatAmount <= 0)
     return 'Enter an amount greater than 0';
   return null;
@@ -111,34 +103,6 @@ export default function InvoiceNew() {
     setForm((f) => ({ ...f, [key]: value }));
   }
 
-  const { data: items = [] } = useQuery({
-    queryKey: allItemsKey,
-    queryFn: () => api.get<ItemRow[]>('/admin/items').then((r) => r.data),
-  });
-  const item = items.find((i) => i.id === form.itemId) ?? null;
-
-  function selectItem(id: string | null) {
-    const picked = items.find((i) => i.id === id) ?? null;
-    setForm((f) => ({
-      ...f,
-      itemId: picked?.id ?? null,
-      // An item priced in coin decides the chain.
-      chain: picked?.chain ?? f.chain,
-      // Start the memo from the item's name; the payer sees the memo, not
-      // the item. Left alone if something's already typed.
-      memo: picked && !f.memo.trim() ? picked.name : f.memo,
-    }));
-  }
-
-  function selectChain(chain: Chain | null) {
-    setForm((f) => ({
-      ...f,
-      chain,
-      // Drop an item that's priced in another chain's coin.
-      itemId: item?.chain && item.chain !== chain ? null : f.itemId,
-    }));
-  }
-
   const { data: chainSettings } = useQuery({
     queryKey: ['invoice-defaults', form.chain],
     queryFn: () => fetchInvoiceDefaults(form.chain!),
@@ -159,8 +123,8 @@ export default function InvoiceNew() {
     mutationFn: async () => {
       const { data } = await api.post('/admin/invoices', {
         chain: form.chain,
-        ...(form.itemId
-          ? { itemId: form.itemId }
+        ...(form.unit === 'coin'
+          ? { amountAtomic: atomicAmount(form) }
           : {
               fiatAmount: form.fiatAmount === '' ? undefined : form.fiatAmount,
             }),
@@ -237,48 +201,52 @@ export default function InvoiceNew() {
               placeholder="Select a chain"
               data={chainOptions}
               value={form.chain}
-              onChange={(v) => selectChain((v as Chain) ?? null)}
+              onChange={(v) => set('chain', (v as Chain) ?? null)}
             />
           )}
 
-          <Select
-            label="Item"
-            description="Optional; prices the invoice from the catalog"
-            placeholder={
-              items.length ? 'None, enter an amount' : 'No items in the catalog'
-            }
-            data={itemOptions(items, form.chain)}
-            value={form.itemId}
-            onChange={selectItem}
-            searchable
-            clearable
-            nothingFoundMessage="No matching items"
-            disabled={items.length === 0}
-          />
-
-          {item ? (
-            <TextInput
-              label="Amount"
-              description={
-                item.chain
-                  ? 'From the item; the fiat value is set at the current rate'
-                  : 'From the item; converted at the current rate'
-              }
-              value={formatPrice(item)}
-              readOnly
-              disabled
+          <Group align="flex-start" gap="sm" wrap="nowrap">
+            <Select
+              label="Currency"
+              data={[
+                { value: 'usd', label: 'USD' },
+                {
+                  value: 'coin',
+                  label: form.chain ? form.chain.toUpperCase() : 'Coin',
+                  disabled: !form.chain,
+                },
+              ]}
+              allowDeselect={false}
+              value={form.unit}
+              onChange={(v) => set('unit', (v as Unit) ?? 'usd')}
+              w={110}
             />
-          ) : (
-            <NumberInput
-              label="Amount"
-              description="Fiat value"
-              placeholder="19.99"
-              min={0.01}
-              decimalScale={2}
-              value={form.fiatAmount}
-              onChange={(v) => set('fiatAmount', v === '' ? '' : Number(v))}
-            />
-          )}
+            {form.unit === 'usd' ? (
+              <NumberInput
+                label="Amount"
+                description="Converted at the current rate"
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
+                placeholder="19.99"
+                min={0.01}
+                decimalScale={2}
+                value={form.fiatAmount}
+                onChange={(v) => set('fiatAmount', v === '' ? '' : Number(v))}
+                style={{ flex: 1 }}
+              />
+            ) : (
+              // Text, not a number input: a float would round off atomic units.
+              <TextInput
+                label="Amount"
+                description="Fixed amount; the fiat value is set at the current rate"
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
+                placeholder="0.05"
+                inputMode="decimal"
+                value={form.coinAmount}
+                onChange={(e) => set('coinAmount', e.currentTarget.value)}
+                style={{ flex: 1 }}
+              />
+            )}
+          </Group>
 
           <NumberInput
             label="Expiry (minutes)"

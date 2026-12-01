@@ -9,8 +9,6 @@ import { Payment } from '../payments/schemas/payment.entity';
 import { ScannerLock } from '../scanner/schemas/scanner-lock.entity';
 import { Settings } from '../settings/schemas/settings.entity';
 import { WebhookDelivery } from '../webhooks/schemas/webhook-delivery.entity';
-import { Category } from '../catalog/schemas/category.entity';
-import { Item } from '../catalog/schemas/item.entity';
 
 @Module({
   imports: [
@@ -27,8 +25,6 @@ import { Item } from '../catalog/schemas/item.entity';
           ScannerLock,
           Settings,
           WebhookDelivery,
-          Category,
-          Item,
         ],
         synchronize: false,
         uuidExtension: 'pgcrypto',
