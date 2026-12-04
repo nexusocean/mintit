@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -17,7 +16,7 @@ import { SettingsService } from '../settings/settings.service';
 import BigNumber from 'bignumber.js';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { WebhookEvent } from '../webhooks/schemas/webhook-delivery.entity';
-import { Asset, Chain, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
 import { randomUUID } from 'crypto';
 
 const CHAIN_CONFIG = {
@@ -26,8 +25,6 @@ const CHAIN_CONFIG = {
 
 @Injectable()
 export class InvoicesService {
-  private readonly log = new Logger(InvoicesService.name);
-
   constructor(
     @InjectRepository(Invoice)
     private readonly invoices: Repository<Invoice>,
@@ -55,7 +52,7 @@ export class InvoicesService {
 
     const { asset, decimals, symbol } = CHAIN_CONFIG[chain];
     // TODO: read from config BASE_FIAT_CURRENCY
-    const fiatCurrency = 'USD';
+    const fiatCurrency = dto.fiatCurrency ?? Currency.Usd;
 
     let quote: Awaited<ReturnType<typeof this.price.getQuote>>;
     try {

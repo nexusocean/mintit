@@ -1,4 +1,4 @@
-import { Asset, Chain, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
 import {
   Column,
   CreateDateColumn,
@@ -43,8 +43,9 @@ export class Invoice {
   @Column('double precision')
   amountFiat!: number;
 
-  @Column()
-  fiatCurrency!: string;
+  // varchar, not a DB enum, so adding a currency needs no migration.
+  @Column({ type: 'varchar' })
+  fiatCurrency!: Currency;
 
   @Column('double precision')
   rate!: number;

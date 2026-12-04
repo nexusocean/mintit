@@ -16,7 +16,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
-import { Chain } from '@mintit/types';
+import { Chain, Currency } from '@mintit/types';
 
 function ExactlyOneOf(peers: string[], validationOptions?: ValidationOptions) {
   return function (object: object, propertyName: string) {
@@ -77,6 +77,15 @@ export class CreateInvoiceDto {
   @IsNumber()
   @Min(0.01)
   fiatAmount?: number;
+
+  @ApiPropertyOptional({
+    enum: Currency,
+    default: Currency.Usd,
+    description: 'Currency to be shown to admin, manager, and payers',
+  })
+  @IsOptional()
+  @IsEnum(Currency)
+  fiatCurrency?: Currency;
 
   @ApiPropertyOptional({
     example: '123456789012',

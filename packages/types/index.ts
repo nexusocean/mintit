@@ -15,6 +15,11 @@ export enum Asset {
   Xmr = 'xmr',
 }
 
+export enum Currency {
+  Usd = 'USD',
+  Eur = 'EUR',
+}
+
 export enum UserScope {
   ADMIN = 'admin',
   MANAGER = 'manager',
@@ -48,7 +53,7 @@ export interface InvoiceDto {
   addressIndex: number;
   amountAtomic: string;
   amountFiat: number;
-  fiatCurrency: string;
+  fiatCurrency: Currency;
   rate: number;
   rateLockedAt: string;
   expiresAt: string;

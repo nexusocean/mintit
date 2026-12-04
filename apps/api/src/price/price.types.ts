@@ -9,18 +9,16 @@ export interface PriceQuote {
 }
 
 interface CmcQuoteResponse {
-  data: {
-    [symbol: string]: Array<{
-      id: number;
-      symbol: string;
-      quote: {
-        [fiat: string]: {
-          price: number;
-          last_updated: string;
-        };
-      };
+  data: Array<{
+    id: number;
+    symbol: string;
+    quote: Array<{
+      id: number; // CMC ID of the quote currency (e.g. 2781 = USD)
+      symbol: string; // e.g. "USD"
+      price: number;
+      last_updated: string;
     }>;
-  };
+  }>;
   status: {
     error_code: number;
     error_message: string | null;

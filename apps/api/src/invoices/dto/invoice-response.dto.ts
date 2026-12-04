@@ -1,4 +1,4 @@
-import { Asset, Chain, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class InvoiceResponseDto {
@@ -39,8 +39,8 @@ export class InvoiceResponseDto {
   @ApiProperty({ example: 19.99 })
   amountFiat!: number;
 
-  @ApiProperty({ example: 'USD' })
-  fiatCurrency!: string;
+  @ApiProperty({ enum: Currency, example: Currency.Usd })
+  fiatCurrency!: Currency;
 
   @ApiProperty({
     example: 0.00617,

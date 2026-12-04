@@ -130,13 +130,13 @@ describe('orderRateProviders', () => {
   const order = (key?: string) =>
     orderRateProviders(key, p).map((x) => x.source);
 
-  it('tries Kraken, then CoinGecko, without a CMC key', () => {
-    expect(order(undefined)).toEqual(['kraken', 'coingecko']);
-    expect(order('')).toEqual(['kraken', 'coingecko']);
+  it('tries CoinGecko, then Kraken, without a CMC key', () => {
+    expect(order(undefined)).toEqual(['coingecko', 'kraken']);
+    expect(order('')).toEqual(['coingecko', 'kraken']);
   });
 
   it('puts CoinMarketCap first when a key is set', () => {
-    expect(order('key')).toEqual(['coinmarketcap', 'kraken', 'coingecko']);
+    expect(order('key')).toEqual(['coinmarketcap', 'coingecko', 'kraken']);
   });
 });
 
