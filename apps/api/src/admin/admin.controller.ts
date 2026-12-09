@@ -97,16 +97,17 @@ export class AdminController {
   @Roles(UserScope.ADMIN, UserScope.MANAGER)
   @Get('invoices/defaults')
   @ApiOperation({
-    summary: 'Get the default expiry and confirmations for a new invoice',
+    summary:
+      'Get the default expiry, confirmations and fiat currency for a new invoice',
   })
   @ApiQuery({ name: 'chain', enum: Chain, required: false })
   @ApiOkResponse({ type: InvoiceDefaultsResponseDto })
   getInvoiceDefaults(
     @Query('chain') chain: Chain = Chain.Xmr,
   ): InvoiceDefaultsResponseDto {
-    const { invoiceDefaultExpirySec, confirmationDepth } =
+    const { invoiceDefaultExpirySec, confirmationDepth, fiatCurrency } =
       this.settings.getAll(chain);
-    return { invoiceDefaultExpirySec, confirmationDepth };
+    return { invoiceDefaultExpirySec, confirmationDepth, fiatCurrency };
   }
 
   @Roles(UserScope.ADMIN, UserScope.MANAGER)

@@ -1,7 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { Currency } from '@mintit/types';
 
 export class GlobalSettingsResponseDto {
+  @ApiProperty({
+    enum: Currency,
+    description:
+      'Fiat currency new invoices are priced in unless the request names one',
+  })
+  fiatCurrency!: Currency;
+
   @ApiProperty({ minimum: 0, description: 'Milliseconds' })
   rateCacheTtlMs!: number;
 
@@ -18,7 +26,7 @@ export class GlobalSettingsResponseDto {
     minimum: 0,
     maximum: 10_000,
     description:
-      'Fiat shortfall in cents still accepted as paid (e.g. a fee deducted from the amount). Never more than 10% of an invoice.',
+      'Fiat shortfall in cents (of the invoice currency) still accepted as paid (e.g. a fee deducted from the amount). Never more than 10% of an invoice.',
   })
   underpaymentToleranceCents!: number;
 }
@@ -38,6 +46,11 @@ export class SettingsResponseDto extends GlobalSettingsResponseDto {
 }
 
 export class UpdateGlobalSettingsDto {
+  @ApiPropertyOptional({ enum: Currency })
+  @IsEnum(Currency)
+  @IsOptional()
+  fiatCurrency?: Currency;
+
   @ApiPropertyOptional({ minimum: 0 })
   @IsInt()
   @Min(0)

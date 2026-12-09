@@ -27,7 +27,12 @@ import {
   IconSearch,
 } from '@tabler/icons-react';
 import { api } from '@/src/lib/api';
-import { Chain, InvoiceStatus, type InvoiceListDto } from '@mintit/types';
+import {
+  Chain,
+  formatFiat,
+  InvoiceStatus,
+  type InvoiceListDto,
+} from '@mintit/types';
 import { useChain } from '@/src/context/ChainContext';
 import { HEADING, MUTED, STATUS_COLORS } from '@/src/lib/theme';
 import { formatDate, formatAtomic } from '@/src/utils';
@@ -393,7 +398,7 @@ export default function Invoices() {
                           )}
                         </Text>
                         <Text style={{ fontSize: 11, color: MUTED }}>
-                          {inv.amountFiat.toFixed(2)} {inv.fiatCurrency}
+                          {formatFiat(inv.amountFiat, inv.fiatCurrency)}
                         </Text>
                       </Group>
                     </Table.Td>

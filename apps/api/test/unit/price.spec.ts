@@ -2,6 +2,7 @@ import { ServiceUnavailableException } from '@nestjs/common';
 import { of } from 'rxjs';
 import { orderRateProviders } from '../../src/price/provider-order';
 import { KrakenRateProvider } from '../../src/price/providers/kraken.provider';
+import { CmcRateProvider } from '../../src/price/providers/cmc.provider';
 import { PriceService } from '../../src/price/price.service';
 import type { RateProvider } from '../../src/price/rate-provider.interface';
 
@@ -173,6 +174,36 @@ describe('KrakenRateProvider', () => {
   ])('rejects %s', async (_name, data) => {
     await expect(kraken(data).provider.getRate('XMR', 'USD')).rejects.toThrow(
       'Kraken returned invalid price for XMRUSD',
+    );
+  });
+});
+
+describe('CmcRateProvider', () => {
+  function cmc(price: number, fiatId: number) {
+    const data = {
+      status: { error_code: 0, error_message: null },
+      data: [{ id: 328, symbol: 'XMR', quote: [{ id: fiatId, price }] }],
+    };
+    const http = { get: jest.fn(() => of({ data })) };
+    const config = { get: () => 'key' };
+    return {
+      provider: new CmcRateProvider(http as never, config as never),
+      http,
+    };
+  }
+
+  it('quotes EUR under its CMC ID', async () => {
+    const { provider, http } = cmc(290.5, 2790);
+    await expect(provider.getRate('XMR', 'eur')).resolves.toBe(290.5);
+    expect(http.get).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ params: { id: '328', convert_id: '2790' } }),
+    );
+  });
+
+  it('rejects a currency it has no ID for', async () => {
+    await expect(cmc(1, 2781).provider.getRate('XMR', 'GBP')).rejects.toThrow(
+      'Unsupported pair XMR/GBP',
     );
   });
 });

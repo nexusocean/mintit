@@ -5,6 +5,13 @@ import { firstValueFrom } from 'rxjs';
 import type { EnvironmentVariables } from '../../config/env.validation';
 import type { RateProvider } from '../rate-provider.interface';
 import { CmcQuoteResponse } from '../price.types';
+import { Currency } from '@mintit/types';
+
+// CoinMarketCap's own IDs for the quote currencies.
+const CMC_FIAT_IDS: Record<Currency, number> = {
+  [Currency.Usd]: 2781,
+  [Currency.Eur]: 2790,
+};
 
 @Injectable()
 export class CmcRateProvider implements RateProvider {
@@ -17,10 +24,10 @@ export class CmcRateProvider implements RateProvider {
 
   async getRate(asset: string, fiat: string): Promise<number> {
     const assetId = 328; // Monero
-    const fiatId = 2781; // USD
-    if (asset.toUpperCase() !== 'XMR' || fiat.toUpperCase() !== 'USD') {
+    const fiatId = CMC_FIAT_IDS[fiat.toUpperCase() as Currency];
+    if (asset.toUpperCase() !== 'XMR' || fiatId === undefined) {
       throw new Error(
-        `Unsupported pair ${asset}/${fiat}; only XMR/USD is configured`,
+        `Unsupported pair ${asset}/${fiat}; only XMR/USD and XMR/EUR are configured`,
       );
     }
 

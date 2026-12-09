@@ -20,6 +20,18 @@ export enum Currency {
   Eur = 'EUR',
 }
 
+export const CURRENCY_SYMBOLS: Record<Currency, string> = {
+  [Currency.Usd]: '$',
+  [Currency.Eur]: '€',
+};
+
+/** "$19.99" / "€19.99". Falls back to "19.99 XYZ" for a code without a symbol. */
+export function formatFiat(amount: number, currency: string): string {
+  const symbol = CURRENCY_SYMBOLS[currency as Currency];
+  const value = amount.toFixed(2);
+  return symbol ? `${symbol}${value}` : `${value} ${currency}`;
+}
+
 export enum UserScope {
   ADMIN = 'admin',
   MANAGER = 'manager',
@@ -119,6 +131,8 @@ export interface HealthSyncedDto {
 }
 
 export interface GlobalSettingsDto {
+  /** Fiat currency new invoices are priced in unless the request names one. */
+  fiatCurrency: Currency;
   rateCacheTtlMs: number;
   webhookMaxAttempts: number;
   webhookTimeoutMs: number;

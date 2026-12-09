@@ -16,18 +16,25 @@ import {
 } from '@mantine/core';
 import { IconArrowLeft } from '@tabler/icons-react';
 import { api } from '@/src/lib/api';
-import { Chain, type InvoiceDto } from '@mintit/types';
+import {
+  Chain,
+  Currency,
+  CURRENCY_SYMBOLS,
+  type InvoiceDto,
+} from '@mintit/types';
 import { useChain } from '@/src/context/ChainContext';
 import { CARD_BORDER, HEADING, MUTED } from '@/src/lib/theme';
 import { apiErrorMessage } from '@/src/lib/errors';
 import { toAtomic } from '@/src/utils';
 
-// The amount is in USD, or in the selected chain's coin.
-type Unit = 'usd' | 'coin';
+// The amount is in a fiat currency, or in the selected chain's coin.
+type Unit = 'fiat' | 'coin';
 
 interface CreateInvoiceForm {
   chain: Chain | null;
   unit: Unit;
+  // Null until picked: the global setting applies.
+  fiatCurrency: Currency | null;
   fiatAmount: number | '';
   // Coin amount as typed ("0.05"); text so no precision is lost.
   coinAmount: string;
@@ -38,7 +45,8 @@ interface CreateInvoiceForm {
 
 const EMPTY_FORM: CreateInvoiceForm = {
   chain: null,
-  unit: 'usd',
+  unit: 'fiat',
+  fiatCurrency: null,
   fiatAmount: '',
   coinAmount: '',
   expiresInSeconds: '',
@@ -49,6 +57,7 @@ const EMPTY_FORM: CreateInvoiceForm = {
 interface InvoiceDefaults {
   invoiceDefaultExpirySec: number;
   confirmationDepth: number;
+  fiatCurrency: Currency;
 }
 
 // Not /admin/settings: that's admin-only, and managers create invoices too.
@@ -109,6 +118,9 @@ export default function InvoiceNew() {
     enabled: !!form.chain,
   });
 
+  // A coin amount's fiat value is recorded in this currency too.
+  const fiatCurrency = form.fiatCurrency ?? chainSettings?.fiatCurrency;
+
   useEffect(() => {
     if (!chainSettings) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -128,6 +140,8 @@ export default function InvoiceNew() {
           : {
               fiatAmount: form.fiatAmount === '' ? undefined : form.fiatAmount,
             }),
+        // The currency shown on the form, even if the setting changed since.
+        fiatCurrency,
         expiresInSeconds:
           form.expiresInSeconds === '' ? undefined : form.expiresInSeconds,
         confirmationsRequired:
@@ -209,7 +223,7 @@ export default function InvoiceNew() {
             <Select
               label="Currency"
               data={[
-                { value: 'usd', label: 'USD' },
+                ...Object.values(Currency).map((c) => ({ value: c, label: c })),
                 {
                   value: 'coin',
                   label: form.chain ? form.chain.toUpperCase() : 'Coin',
@@ -217,16 +231,25 @@ export default function InvoiceNew() {
                 },
               ]}
               allowDeselect={false}
-              value={form.unit}
-              onChange={(v) => set('unit', (v as Unit) ?? 'usd')}
+              value={form.unit === 'coin' ? 'coin' : (fiatCurrency ?? null)}
+              onChange={(v) =>
+                v === 'coin'
+                  ? set('unit', 'coin')
+                  : setForm((f) => ({
+                      ...f,
+                      unit: 'fiat',
+                      fiatCurrency: (v as Currency) ?? f.fiatCurrency,
+                    }))
+              }
               w={110}
             />
-            {form.unit === 'usd' ? (
+            {form.unit === 'fiat' ? (
               <NumberInput
                 label="Amount"
                 description="Converted at the current rate"
                 inputWrapperOrder={['label', 'input', 'description', 'error']}
                 placeholder="19.99"
+                leftSection={fiatCurrency && CURRENCY_SYMBOLS[fiatCurrency]}
                 min={0.01}
                 decimalScale={2}
                 value={form.fiatAmount}

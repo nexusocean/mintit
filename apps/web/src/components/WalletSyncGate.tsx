@@ -39,7 +39,7 @@ export function WalletSyncGate() {
   return (
     <Center style={{ minHeight: '100vh' }}>
       <Stack align="center" gap="sm" maw={420} px="md">
-        <IconRefresh className="spin" size={40} color={PRIMARY} />
+        <IconRefresh className="spin spin--ccw" size={40} color={PRIMARY} />
         <Text
           style={{
             fontFamily: HEADING,

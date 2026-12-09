@@ -5,9 +5,11 @@ import { Repository } from 'typeorm';
 import { Settings } from './schemas/settings.entity';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { TUNABLE_DEFAULTS } from '../config/tunable-defaults';
-import { Chain } from '@mintit/types';
+import { Chain, Currency } from '@mintit/types';
 
 export interface GlobalSettingsFields {
+  /** Fiat currency new invoices are priced in unless the request names one. */
+  fiatCurrency: Currency;
   rateCacheTtlMs: number;
   webhookMaxAttempts: number;
   webhookTimeoutMs: number;
@@ -57,6 +59,7 @@ export class SettingsService implements OnModuleInit {
     }
 
     const seed: GlobalSettingsFields = {
+      fiatCurrency: TUNABLE_DEFAULTS.FIAT_CURRENCY,
       rateCacheTtlMs: TUNABLE_DEFAULTS.RATE_CACHE_TTL_MS,
       webhookMaxAttempts: TUNABLE_DEFAULTS.WEBHOOK_MAX_ATTEMPTS,
       webhookTimeoutMs: TUNABLE_DEFAULTS.WEBHOOK_TIMEOUT_MS,
@@ -111,6 +114,7 @@ export class SettingsService implements OnModuleInit {
     doc: Partial<GlobalSettingsFields>,
   ): GlobalSettingsFields {
     return {
+      fiatCurrency: doc.fiatCurrency ?? TUNABLE_DEFAULTS.FIAT_CURRENCY,
       rateCacheTtlMs: doc.rateCacheTtlMs!,
       webhookMaxAttempts: doc.webhookMaxAttempts!,
       webhookTimeoutMs: doc.webhookTimeoutMs!,

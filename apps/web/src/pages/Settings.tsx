@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -7,6 +7,7 @@ import {
   Group,
   NumberInput,
   Paper,
+  Select,
   Skeleton,
   Stack,
   Text,
@@ -15,15 +16,19 @@ import {
 import { IconCheck } from '@tabler/icons-react';
 import { isAxiosError } from 'axios';
 import { api } from '@/src/lib/api';
-import type { SettingsDto, GlobalSettingsDto } from '@mintit/types';
+import {
+  Currency,
+  type SettingsDto,
+  type GlobalSettingsDto,
+} from '@mintit/types';
 import { useReadyChain } from '@/src/context/ChainContext';
 import { HEADING, MUTED } from '@/src/lib/theme';
 
 // display: how a field's stored (backend) value is converted for editing in the UI.
 // 'sec-to-min' divides by 60 for display and multiplies by 60 on save (stored unit: seconds).
 // 'ms-to-sec' divides by 1000 for display and multiplies by 1000 on save (stored unit: ms).
-// 'cents-to-usd' divides by 100 for display and multiplies by 100 on save (stored unit: cents).
-type FieldDisplay = 'none' | 'sec-to-min' | 'ms-to-sec' | 'cents-to-usd';
+// 'cents-to-fiat' divides by 100 for display and multiplies by 100 on save (stored unit: cents).
+type FieldDisplay = 'none' | 'sec-to-min' | 'ms-to-sec' | 'cents-to-fiat';
 
 const CHAIN_FIELDS: {
   key: keyof SettingsDto;
@@ -90,22 +95,28 @@ const GLOBAL_FIELDS: {
   {
     key: 'underpaymentToleranceCents',
     label: 'Underpayment Tolerance',
-    unit: 'USD',
-    display: 'cents-to-usd',
+    // Replaced with the selected fiat currency when rendered.
+    unit: 'fiat',
+    display: 'cents-to-fiat',
   },
 ];
+
+const CURRENCY_OPTIONS = Object.values(Currency).map((c) => ({
+  value: c,
+  label: c,
+}));
 
 function toDisplay(value: number, display: FieldDisplay): number {
   if (display === 'sec-to-min') return value / 60;
   if (display === 'ms-to-sec') return value / 1000;
-  if (display === 'cents-to-usd') return value / 100;
+  if (display === 'cents-to-fiat') return value / 100;
   return value;
 }
 
 function fromDisplay(value: number, display: FieldDisplay): number {
   if (display === 'sec-to-min') return Math.round(value * 60);
   if (display === 'ms-to-sec') return Math.round(value * 1000);
-  if (display === 'cents-to-usd') return Math.round(value * 100);
+  if (display === 'cents-to-fiat') return Math.round(value * 100);
   return value;
 }
 
@@ -117,10 +128,47 @@ function fetchGlobalSettings(): Promise<GlobalSettingsDto> {
   return api.get('/admin/settings/global').then((r) => r.data);
 }
 
+const ROW_BORDER = '1px solid var(--mantine-color-dark-5)';
+
+function SettingRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Box
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 8,
+        padding: '10px 20px',
+      }}
+    >
+      <Text
+        w={{ base: '100%', xs: 220 }}
+        style={{
+          fontSize: 13,
+          color: 'var(--mantine-color-dark-0)',
+          fontFamily: HEADING,
+          flexShrink: 0,
+        }}
+      >
+        {label}
+      </Text>
+      {children}
+    </Box>
+  );
+}
+
 function FieldList({
   fields,
   draft,
   onChange,
+  leading,
 }: {
   fields: { key: string; label: string; unit: string; display: FieldDisplay }[];
   draft: Record<string, number>;
@@ -129,72 +177,53 @@ function FieldList({
     value: string | number,
     display: FieldDisplay,
   ) => void;
+  /** Non-numeric rows shown above the fields, e.g. a select. */
+  leading?: ReactNode;
 }) {
   return (
     <Paper
       radius="sm"
       style={{
         background: 'var(--mantine-color-dark-7)',
-        border: `1px solid var(--mantine-color-dark-5)`,
+        border: ROW_BORDER,
         overflow: 'hidden',
       }}
     >
-      {fields.map(({ key, label, unit, display }, i) => (
-        <Box
-          key={String(key)}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 8,
-            padding: '10px 20px',
-            borderBottom:
-              i < fields.length - 1
-                ? '1px solid var(--mantine-color-dark-5)'
-                : 'none',
-          }}
-        >
-          <Text
-            w={{ base: '100%', xs: 220 }}
-            style={{
-              fontSize: 13,
-              color: 'var(--mantine-color-dark-0)',
-              fontFamily: HEADING,
-              flexShrink: 0,
-            }}
-          >
-            {label}
-          </Text>
-          <Group gap="sm" align="center">
-            <NumberInput
-              value={toDisplay(draft[key], display)}
-              onChange={(v) => onChange(key, v, display)}
-              min={0}
-              hideControls
-              size="xs"
-              styles={{
-                input: {
-                  width: 120,
-                  fontFamily: HEADING,
+      {/* index.css draws a border between rows. */}
+      <Stack gap={0} className="settings-rows">
+        {leading}
+        {fields.map(({ key, label, unit, display }) => (
+          <SettingRow key={String(key)} label={label}>
+            <Group gap="sm" align="center">
+              <NumberInput
+                value={toDisplay(draft[key], display)}
+                onChange={(v) => onChange(key, v, display)}
+                min={0}
+                hideControls
+                size="xs"
+                styles={{
+                  input: {
+                    width: 120,
+                    fontFamily: HEADING,
+                    fontSize: 13,
+                    textAlign: 'right',
+                  },
+                }}
+              />
+              <Text
+                style={{
                   fontSize: 13,
-                  textAlign: 'right',
-                },
-              }}
-            />
-            <Text
-              style={{
-                fontSize: 13,
-                color: MUTED,
-                fontFamily: HEADING,
-                width: 52,
-              }}
-            >
-              {unit}
-            </Text>
-          </Group>
-        </Box>
-      ))}
+                  color: MUTED,
+                  fontFamily: HEADING,
+                  width: 52,
+                }}
+              >
+                {unit}
+              </Text>
+            </Group>
+          </SettingRow>
+        ))}
+      </Stack>
     </Paper>
   );
 }
@@ -396,10 +425,32 @@ export default function Settings() {
           Global Settings
         </Title>
         <FieldList
-          fields={GLOBAL_FIELDS}
+          fields={GLOBAL_FIELDS.map((f) =>
+            f.unit === 'fiat' ? { ...f, unit: globalDraft.fiatCurrency } : f,
+          )}
           draft={globalDraft as unknown as Record<string, number>}
           onChange={(k, v, display) =>
             handleGlobalChange(k as keyof GlobalSettingsDto, v, display)
+          }
+          leading={
+            <SettingRow label="Fiat Currency">
+              <Select
+                aria-label="Fiat Currency"
+                data={CURRENCY_OPTIONS}
+                value={globalDraft.fiatCurrency}
+                onChange={(v) =>
+                  v &&
+                  setGlobalDraft((prev) =>
+                    prev ? { ...prev, fiatCurrency: v as Currency } : prev,
+                  )
+                }
+                allowDeselect={false}
+                size="xs"
+                // Same footprint as the number inputs plus their unit label.
+                w={120 + 12 + 52}
+                styles={{ input: { fontFamily: HEADING, fontSize: 13 } }}
+              />
+            </SettingRow>
           }
         />
         <SaveRow

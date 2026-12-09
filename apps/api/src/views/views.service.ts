@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { formatFiat } from '@mintit/types';
 import { Invoice } from '../invoices/schemas/invoice.entity';
 import { PublicInvoiceResponseDto } from './dto/invoice.dto';
 import { PublicInvoiceStatusDto } from './dto/status.dto';
@@ -29,10 +30,10 @@ export class ViewsService {
         doc.asset,
         6,
       ),
-      amountFiat: doc.amountFiat.toFixed(2),
+      amountFiat: formatFiat(doc.amountFiat, doc.fiatCurrency),
       fiatCurrency: doc.fiatCurrency,
       rate: doc.rate,
-      fiatPerAsset: this.formatFiatPerAsset(doc.rate),
+      fiatPerAsset: this.formatFiatPerAsset(doc.rate, doc.fiatCurrency),
       status: doc.status,
       confirmations: doc.confirmations,
       confirmationsRequired: doc.confirmationsRequired,
@@ -105,8 +106,8 @@ export class ViewsService {
   }
 
   // Stored rate is asset per 1 fiat unit; customers expect the inverse
-  // ("1 XMR = 320.45 USD").
-  private formatFiatPerAsset(assetPerFiat: number): string {
-    return assetPerFiat > 0 ? (1 / assetPerFiat).toFixed(2) : '–';
+  // ("1 XMR = $320.45").
+  private formatFiatPerAsset(assetPerFiat: number, currency: string): string {
+    return assetPerFiat > 0 ? formatFiat(1 / assetPerFiat, currency) : '–';
   }
 }

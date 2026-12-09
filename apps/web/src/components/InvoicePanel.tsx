@@ -1,5 +1,5 @@
 import { Group, Stack, Text } from '@mantine/core';
-import type { InvoiceDto, InvoiceStatus } from '@mintit/types';
+import { formatFiat, type InvoiceDto, type InvoiceStatus } from '@mintit/types';
 import { HEADING, MUTED, STATUS_COLORS } from '@/src/lib/theme';
 import { formatDate, formatAtomic } from '@/src/utils';
 import { CopyIcon } from './CopyIcon';
@@ -54,15 +54,12 @@ export function InvoicePanel({ invoice }: { invoice: InvoiceDto }) {
       'Received',
       formatAtomic(invoice.receivedAtomic, invoice.assetDecimals, ticker),
     ],
-    [
-      'Amount (Fiat)',
-      `${invoice.amountFiat.toFixed(2)} ${invoice.fiatCurrency}`,
-    ],
+    ['Amount (Fiat)', formatFiat(invoice.amountFiat, invoice.fiatCurrency)],
     // Stored rate is asset per 1 fiat unit; show the inverse like checkout.
     [
       'Rate',
       invoice.rate > 0
-        ? `1 ${ticker} = ${(1 / invoice.rate).toFixed(2)} ${invoice.fiatCurrency}`
+        ? `1 ${ticker} = ${formatFiat(1 / invoice.rate, invoice.fiatCurrency)}`
         : '–',
     ],
     ['Status', invoice.status],

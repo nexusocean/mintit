@@ -3,7 +3,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
-import { Asset, Chain, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
 import { InvoicesService } from '../../src/invoices/invoices.service';
 import { PriceService } from '../../src/price/price.service';
 import { WebhookEvent } from '../../src/webhooks/schemas/webhook-delivery.entity';
@@ -74,6 +74,7 @@ function setup() {
     get: jest.fn((_c: Chain, key: string) =>
       key === 'invoiceDefaultExpirySec' ? 7200 : 2,
     ),
+    getGlobal: jest.fn(() => ({ fiatCurrency: Currency.Usd })),
   };
   const webhooks = { enqueue: jest.fn(async () => undefined) };
   const service = new InvoicesService(
@@ -83,7 +84,7 @@ function setup() {
     settings as never,
     webhooks as never,
   );
-  return { service, repo, price, resolveAddress, webhooks };
+  return { service, repo, price, settings, resolveAddress, webhooks };
 }
 
 describe('InvoicesService', () => {
@@ -144,6 +145,26 @@ describe('InvoicesService', () => {
         new Date(NOW.getTime() + 600_000).toISOString(),
       );
       expect(res.confirmationsRequired).toBe(10);
+    });
+
+    it('prices in the global fiat currency when none is given', async () => {
+      const t = setup();
+      t.settings.getGlobal.mockReturnValue({ fiatCurrency: Currency.Eur });
+      const res = await t.service.create({ chain: Chain.Xmr, fiatAmount: 1 });
+      expect(t.price.getQuote).toHaveBeenCalledWith('XMR', Currency.Eur);
+      expect(res.fiatCurrency).toBe(Currency.Eur);
+    });
+
+    it('prefers the fiat currency the request names', async () => {
+      const t = setup();
+      t.settings.getGlobal.mockReturnValue({ fiatCurrency: Currency.Eur });
+      const res = await t.service.create({
+        chain: Chain.Xmr,
+        fiatAmount: 1,
+        fiatCurrency: Currency.Usd,
+      });
+      expect(t.price.getQuote).toHaveBeenCalledWith('XMR', Currency.Usd);
+      expect(res.fiatCurrency).toBe(Currency.Usd);
     });
 
     it('passes webhook URL, metadata and memo through', async () => {

@@ -40,11 +40,21 @@ describe('ViewsService', () => {
       const res = await setup(invoice()).service.getInvoice(PUBLIC_ID);
       expect(res).toMatchObject({
         amountFormatted: '0.123457',
-        amountFiat: '24.69',
-        fiatPerAsset: '200.00',
+        amountFiat: '$24.69',
+        fiatPerAsset: '$200.00',
         expiresAt: 'Mar 5, 2026, 2:07 PM UTC',
         expiresAtIso: '2026-03-05T14:07:00.000Z',
         memo: 'Order 1',
+      });
+    });
+
+    it('shows the euro symbol for a EUR invoice', async () => {
+      const res = await setup(
+        invoice({ fiatCurrency: 'EUR' }),
+      ).service.getInvoice(PUBLIC_ID);
+      expect(res).toMatchObject({
+        amountFiat: '€24.69',
+        fiatPerAsset: '€200.00',
       });
     });
 

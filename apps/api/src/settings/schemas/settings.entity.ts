@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import type { Currency } from '@mintit/types';
 
 @Entity({ name: 'settings' })
 export class Settings {
@@ -40,6 +41,10 @@ export class Settings {
 
   @Column({ type: 'int', nullable: true })
   underpaymentToleranceCents?: number;
+
+  // varchar, not a DB enum, so adding a currency needs no migration.
+  @Column({ type: 'varchar', nullable: true })
+  fiatCurrency?: Currency;
 
   @CreateDateColumn()
   createdAt!: Date;

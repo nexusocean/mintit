@@ -80,8 +80,8 @@ export class CreateInvoiceDto {
 
   @ApiPropertyOptional({
     enum: Currency,
-    default: Currency.Usd,
-    description: 'Currency to be shown to admin, manager, and payers',
+    description:
+      'Currency to be shown to admin, manager, and payers. Defaults to the global fiatCurrency setting.',
   })
   @IsOptional()
   @IsEnum(Currency)

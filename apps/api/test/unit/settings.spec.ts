@@ -1,4 +1,4 @@
-import { Chain } from '@mintit/types';
+import { Chain, Currency } from '@mintit/types';
 import { SettingsService } from '../../src/settings/settings.service';
 import { MemoryRepo } from './helpers/memory-repo';
 
@@ -54,5 +54,17 @@ describe('SettingsService', () => {
 
     expect(updated.confirmationDepth).toBe(10);
     expect(updated.webhookTimeoutMs).toBe(2_000);
+  });
+
+  it('reads a row saved before fiatCurrency existed as USD', async () => {
+    const { service } = await setup();
+    expect(service.getGlobal().fiatCurrency).toBe(Currency.Usd);
+  });
+
+  it('updates the global fiat currency', async () => {
+    const { service } = await setup();
+    await service.updateGlobal({ fiatCurrency: Currency.Eur });
+    expect(service.getGlobal().fiatCurrency).toBe(Currency.Eur);
+    expect(service.getAll(Chain.Xmr).fiatCurrency).toBe(Currency.Eur);
   });
 });

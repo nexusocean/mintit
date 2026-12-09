@@ -16,7 +16,7 @@ import { SettingsService } from '../settings/settings.service';
 import BigNumber from 'bignumber.js';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { WebhookEvent } from '../webhooks/schemas/webhook-delivery.entity';
-import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, InvoiceStatus } from '@mintit/types';
 import { randomUUID } from 'crypto';
 
 const CHAIN_CONFIG = {
@@ -51,8 +51,8 @@ export class InvoicesService {
     const expiresIn = dto.expiresInSeconds ?? defaultExpiry;
 
     const { asset, decimals, symbol } = CHAIN_CONFIG[chain];
-    // TODO: read from config BASE_FIAT_CURRENCY
-    const fiatCurrency = dto.fiatCurrency ?? Currency.Usd;
+    const fiatCurrency =
+      dto.fiatCurrency ?? this.settings.getGlobal().fiatCurrency;
 
     let quote: Awaited<ReturnType<typeof this.price.getQuote>>;
     try {

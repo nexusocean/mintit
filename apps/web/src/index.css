@@ -33,6 +33,11 @@ button {
   animation: spin 1s linear infinite;
 }
 
+/* For icons whose arrows point counter-clockwise, e.g. IconRefresh. */
+.spin--ccw {
+  animation-direction: reverse;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation-duration: 3s;
@@ -48,4 +53,8 @@ button {
   .logo-link:hover {
     opacity: 0.8;
   }
+}
+
+.settings-rows > * + * {
+  border-top: 1px solid var(--mantine-color-dark-5);
 }

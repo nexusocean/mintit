@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Asset, Chain, InvoiceStatus } from '@mintit/types';
+import { Asset, Chain, Currency, InvoiceStatus } from '@mintit/types';
 
 export class PublicInvoiceResponseDto {
   @ApiProperty({ example: 'f47ac10b-58cc-4372-a567-0e02b2c3d479' })
@@ -23,17 +23,17 @@ export class PublicInvoiceResponseDto {
   @ApiProperty()
   amountFormatted: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'With the currency symbol, e.g. "€24.69"' })
   amountFiat!: string;
 
-  @ApiProperty()
-  fiatCurrency!: string;
+  @ApiProperty({ enum: Currency })
+  fiatCurrency!: Currency;
 
   @ApiProperty()
   rate!: number;
 
   @ApiProperty({
-    description: 'Price of 1 unit of the asset in fiat, e.g. "320.45"',
+    description: 'Price of 1 unit of the asset in fiat, e.g. "$320.45"',
   })
   fiatPerAsset!: string;
 
