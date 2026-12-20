@@ -64,4 +64,38 @@ describe('CreateInvoiceDto', () => {
       ).toContain(UUID_ERROR);
     });
   });
+
+  describe('returnUrl', () => {
+    const base = { chain: 'xmr', fiatAmount: 1 };
+
+    it('accepts it omitted', async () => {
+      expect(await errorsFor(base)).toEqual([]);
+    });
+
+    it.each([
+      'https://merchant.example.com/orders/42?paid=1',
+      'http://localhost:3000/thanks',
+      'http://merchantxyz.onion/thanks',
+    ])('accepts %s', async (returnUrl) => {
+      expect(await errorsFor({ ...base, returnUrl })).toEqual([]);
+    });
+
+    it.each([
+      'merchant.example.com',
+      'javascript:alert(1)',
+      'ftp://merchant.example.com',
+      'not a url',
+    ])('rejects %s', async (returnUrl) => {
+      expect(await errorsFor({ ...base, returnUrl })).toContain(
+        'returnUrl must be a URL address',
+      );
+    });
+
+    it('rejects one over 2048 characters', async () => {
+      const returnUrl = `https://merchant.example.com/${'a'.repeat(2048)}`;
+      expect(await errorsFor({ ...base, returnUrl })).toContain(
+        'returnUrl must be shorter than or equal to 2048 characters',
+      );
+    });
+  });
 });

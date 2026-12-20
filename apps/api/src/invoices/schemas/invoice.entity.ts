@@ -81,6 +81,9 @@ export class Invoice {
   @Column({ nullable: true })
   memo?: string;
 
+  @Column({ nullable: true })
+  returnUrl?: string;
+
   @Column('jsonb', { nullable: true })
   chainData?: Record<string, unknown>;
 

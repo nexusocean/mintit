@@ -81,6 +81,9 @@ export class InvoiceResponseDto {
   @ApiPropertyOptional({ example: 'Invoice #1042 for consulting services' })
   memo?: string;
 
+  @ApiPropertyOptional({ example: 'https://merchant.example.com' })
+  returnUrl?: string;
+
   @ApiPropertyOptional({
     type: 'object',
     additionalProperties: true,

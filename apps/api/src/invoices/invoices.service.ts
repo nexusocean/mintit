@@ -109,6 +109,7 @@ export class InvoicesService {
         webhookUrl: dto.webhookUrl,
         metadata: dto.metadata,
         memo: dto.memo,
+        returnUrl: dto.returnUrl,
       }),
     );
 
@@ -191,6 +192,7 @@ export class InvoicesService {
       chainData: inv.chainData,
       metadata: inv.metadata,
       memo: inv.memo,
+      returnUrl: inv.returnUrl,
       createdAt: (
         inv as unknown as { createdAt: Date }
       ).createdAt.toISOString(),

@@ -146,4 +146,20 @@ export class CreateInvoiceDto {
   @IsString()
   @MaxLength(280)
   memo?: string;
+
+  @ApiPropertyOptional({
+    example: 'https://merchant.example.com',
+    description:
+      'Merchant URL linked from the hosted checkout page once the invoice is confirmed',
+    maxLength: 2048,
+  })
+  @ValidateIf((o) => o.returnUrl !== undefined)
+  @IsString()
+  @MaxLength(2048)
+  @IsUrl({
+    require_tld: false,
+    require_protocol: true,
+    protocols: ['http', 'https'],
+  })
+  returnUrl?: string;
 }

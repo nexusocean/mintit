@@ -57,4 +57,7 @@ export class PublicInvoiceResponseDto {
 
   @ApiProperty({ required: false })
   memo?: string;
+
+  @ApiProperty({ required: false })
+  returnUrl?: string;
 }

@@ -167,7 +167,7 @@ describe('InvoicesService', () => {
       expect(res.fiatCurrency).toBe(Currency.Usd);
     });
 
-    it('passes webhook URL, metadata and memo through', async () => {
+    it('passes webhook URL, metadata, memo and return URL through', async () => {
       const t = setup();
       const res = await t.service.create({
         chain: Chain.Xmr,
@@ -175,11 +175,13 @@ describe('InvoicesService', () => {
         webhookUrl: 'https://merchant.example/hook',
         metadata: { orderId: 'ORD-1' },
         memo: 'Order 1',
+        returnUrl: 'https://merchant.example/orders/ORD-1',
       });
       expect(res).toMatchObject({
         webhookUrl: 'https://merchant.example/hook',
         metadata: { orderId: 'ORD-1' },
         memo: 'Order 1',
+        returnUrl: 'https://merchant.example/orders/ORD-1',
       });
     });
 

@@ -80,6 +80,7 @@ export interface InvoiceDto {
   chainData?: Record<string, unknown>;
   metadata?: Record<string, unknown>;
   memo?: string;
+  returnUrl?: string;
 }
 
 export interface InvoiceListDto {

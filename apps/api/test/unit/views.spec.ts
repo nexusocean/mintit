@@ -48,6 +48,17 @@ describe('ViewsService', () => {
       });
     });
 
+    it('passes the return URL through, and leaves it unset when absent', async () => {
+      const url = 'https://merchant.example/orders/ORD-1';
+      expect(
+        (await setup(invoice({ returnUrl: url })).service.getInvoice(PUBLIC_ID))
+          ?.returnUrl,
+      ).toBe(url);
+      expect(
+        (await setup(invoice()).service.getInvoice(PUBLIC_ID))?.returnUrl,
+      ).toBeUndefined();
+    });
+
     it('shows the euro symbol for a EUR invoice', async () => {
       const res = await setup(
         invoice({ fiatCurrency: 'EUR' }),

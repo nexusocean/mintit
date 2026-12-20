@@ -41,6 +41,7 @@ export class ViewsService {
       expiresAt: this.formatDate(doc.expiresAt),
       expiresAtIso: doc.expiresAt.toISOString(),
       memo: doc.memo,
+      returnUrl: doc.returnUrl,
     };
   }
 
@@ -67,7 +68,7 @@ export class ViewsService {
   private formatAtomic(
     atomic: string,
     decimals: number,
-    ticker: string,
+    _ticker: string,
     displayDecimals = 2,
   ): string {
     const divisor = Math.pow(10, decimals);
