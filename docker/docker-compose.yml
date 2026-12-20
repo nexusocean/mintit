@@ -5,7 +5,7 @@ name: mintit
 services:
   mint-app:
     container_name: mint-app
-    image: nexusocean/mintit-app:beta
+    image: nexusocean/mintit-app:latest
     restart: unless-stopped
     ports:
       - 127.0.0.1:3000:3000

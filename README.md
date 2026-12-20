@@ -12,7 +12,7 @@ Log in with `admin@mintit.dev` / `password`, TOTP `123456`. It's a shared accoun
 
 <img src="./images/overview.png" height="700" alt="mintit" />
 
-## 🚧 Beta: [`nexusocean/mintit-app`](https://hub.docker.com/r/nexusocean/mintit-app) is published under the `beta` tag for evaluation. Pin an exact version (e.g. `0.1.0-beta.1`) if you need a reproducible deploy.
+[`nexusocean/mintit-app`](https://hub.docker.com/r/nexusocean/mintit-app) is published as `latest`. Pin an exact version (e.g. `0.1.0`) if you need a reproducible deploy.
 
 ### Bring your own node
 
@@ -60,7 +60,7 @@ Pulls the published image and runs it next to Postgres. The image is built from 
 Release images are signed with cosign, keyless from GitHub Actions. To verify one before running it:
 
 ```bash
-cosign verify docker.io/nexusocean/mintit-app:0.1.0-beta.1 \
+cosign verify docker.io/nexusocean/mintit-app:0.1.0 \
   --certificate-identity-regexp '^https://github.com/NexusOcean/mintit/\.github/workflows/release\.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
